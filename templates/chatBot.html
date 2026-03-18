@@ -179,11 +179,52 @@
       @keyframes typingBounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
 
       @media print { body * { visibility: hidden; } #chatbox, #chatbox * { visibility: visible; } #chatbox { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; background: white; } #did-you-know-banner, .action-btns { display: none !important; } }
+      
+      /* --- MOBILE RESPONSIVENESS --- */
+      .mobile-menu-btn { display: none; }
+      @media (max-width: 768px) { 
+        #app-wrapper { padding: 0; gap: 0; } 
+        .sidebar { position: fixed; left: -100%; top: 0; height: 100vh; z-index: 1050; border-radius: 0; box-shadow: 20px 0 50px rgba(0,0,0,0.5); transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1); width: 80%; max-width: 320px; } 
+        .sidebar.open { left: 0; } 
+        #sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 1040; backdrop-filter: blur(2px); transition: opacity 0.3s; opacity: 0; } 
+        #sidebar-overlay.active { display: block; opacity: 1; } 
+        #chat-container { border-radius: 0; height: 100vh; max-height: 100vh; box-shadow: none; max-width: 100vw; width: 100vw; } 
+        .card-header { position: relative; padding: 1rem !important; } 
+        .mobile-menu-btn { display: flex !important; align-items: center; justify-content: center; position: absolute; left: 1rem; top: 1.5rem; background: transparent; border: none; font-size: 1.8rem; color: #111827; z-index: 100; transition: color 0.2s;} 
+        .mobile-menu-btn:active { color: var(--theme-color); }
+        .message-container { max-width: 90%; } 
+        .card-footer { padding: 0 1rem 1rem 1rem !important; } 
+        .quick-chips { padding-bottom: 10px; } 
+        #chatbox { padding: 1rem; }
+        .bot-logo { width: 40px; height: 40px; }
+      }
+      
+      /* --- AUTH MODAL --- */
+      #auth-modal { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+      #auth-modal.active { display: flex; animation: slideUp 0.3s forwards; }
+      .auth-card { background: white; border-radius: 24px; padding: 2.5rem 2rem; width: 90%; max-width: 400px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); text-align: center; }
+      .auth-input { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 50px; padding: 12px 20px; width: 100%; margin-bottom: 1rem; transition: 0.3s; }
+      .auth-input:focus { outline: none; border-color: var(--theme-color); background: white; box-shadow: 0 0 0 4px rgba(124,58,237,0.1); }
     </style>
   </head>
 
   <body>
     <div id="google_translate_element"></div>
+    <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div id="auth-modal">
+      <div class="auth-card">
+        <i class="bi bi-shield-lock-fill text-primary" style="font-size: 3rem; color: var(--theme-color) !important;"></i>
+        <h3 class="fw-bold mt-2 mb-2">Sign In Required</h3>
+        <p class="text-muted small mb-4">You have reached your free question limit! Create a free account or sign in to continue chatting with LegalMitra.</p>
+        <form id="authForm" onsubmit="handleModalAuth(event)">
+          <input type="text" id="modal-user" class="auth-input" placeholder="Choose Username" required>
+          <input type="password" id="modal-pass" class="auth-input" placeholder="Password" required>
+          <div id="modal-error" class="text-danger small mb-3 fw-bold" style="display: none;"></div>
+          <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold" style="background: var(--theme-color); border:none; transition: 0.3s;">Login / Register</button>
+        </form>
+      </div>
+    </div>
 
     <div id="app-wrapper">
       
@@ -255,6 +296,7 @@
         <div id="chat-container" class="slide-up-animation" style="animation-delay: 0.1s;">
           
           <div class="card-header notranslate">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
             <img src="https://static.vecteezy.com/system/resources/previews/026/309/252/non_2x/robot-chat-or-chat-bot-logo-modern-conversation-automatic-technology-logo-design-template-vector.jpg" alt="LegalMitra Logo" class="bot-logo mb-2" />
             <h5 class="header-title">LegalMitra</h5>
             <span class="header-subtitle" id="ui-subtitle">Your AI Legal Assistant</span>
@@ -435,17 +477,30 @@
         let utterance = new SpeechSynthesisUtterance(cleanText);
         let voices = window.speechSynthesis.getVoices();
         
-        if (currentLang === 'hi') {
+        // Auto-detect the script in the text so we don't only rely on the dropdown "currentLang"
+        let isHindi = /[\u0900-\u097F]/.test(cleanText);
+        let isGujarati = /[\u0A80-\u0AFF]/.test(cleanText);
+        
+        let targetLang = currentLang;
+        if (isGujarati) targetLang = 'gu';
+        else if (isHindi) targetLang = 'hi';
+
+        if (targetLang === 'hi') {
           utterance.lang = 'hi-IN';
-          let hiVoice = voices.find(v => v.lang === 'hi-IN' || v.name.includes('Hindi'));
+          let hiVoice = voices.find(v => v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi') || v.name.includes('हिन्दी'));
           if (hiVoice) utterance.voice = hiVoice;
-        } else if (currentLang === 'gu') {
+        } else if (targetLang === 'gu') {
           utterance.lang = 'gu-IN';
-          let guVoice = voices.find(v => v.lang === 'gu-IN' || v.name.includes('Gujarati'));
-          utterance.voice = guVoice ? guVoice : voices.find(v => v.name.includes('Hindi'));
+          let guVoice = voices.find(v => v.lang.toLowerCase().includes('gu') || v.name.toLowerCase().includes('gujarati') || v.name.includes('ગુજરાતી'));
+          if (guVoice) utterance.voice = guVoice;
+          else {
+            // Fallback: If no Gujarati voice exists on Windows, Hindi reads some of it better than an English voice
+            let fallbackHi = voices.find(v => v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi'));
+            if (fallbackHi) utterance.voice = fallbackHi;
+          }
         } else {
-          utterance.lang = 'en-IN';
-          let enVoice = voices.find(v => v.lang === 'en-IN' || v.name.includes('India'));
+          utterance.lang = 'en';
+          let enVoice = voices.find(v => v.lang.toLowerCase().includes('en'));
           if (enVoice) utterance.voice = enVoice;
         }
         utterance.rate = 1.0; utterance.pitch = 1.1; window.speechSynthesis.speak(utterance);
@@ -474,8 +529,11 @@
         let actionButtons = "";
         if (sender === 'bot') {
             let encodedText = encodeURIComponent(text.replace(/<[^>]*>?/gm, ''));
+            // 100% safe escaping using URI encoding so HTML/JS parser never breaks on special chars
+            let safeClickString = encodeURIComponent(text).replace(/'/g, "%27");
             actionButtons = `
-            <div class="action-btns mt-2 d-flex notranslate">
+            <div class="action-btns mt-2 d-flex flex-wrap notranslate">
+              <button onclick="speakAIResponse(decodeURIComponent('${safeClickString}'))" title="Listen to Message"><i class="bi bi-volume-up-fill text-primary"></i> Listen</button>
               <a href="https://wa.me/?text=${encodedText}" target="_blank" title="Share via WhatsApp"><i class="bi bi-whatsapp text-success"></i> Share</a>
               <button onclick="window.print()" title="Save as PDF"><i class="bi bi-printer text-secondary"></i> PDF</button>
             </div>`;
@@ -552,10 +610,14 @@
             document.getElementById(typingIndicatorId)?.remove();
             let replyTime = getCurrentTime();
             
+            if (data.require_login) {
+               document.getElementById('auth-modal').classList.add('active');
+            }
+            
             chatHistory[currentSession].push({ sender: 'bot', text: data.reply, time: replyTime });
             appendMessageToUI('bot', data.reply, replyTime);
             
-            if (currentSession === 'today') speakAIResponse(data.reply);
+            if (currentSession === 'today' && !data.require_login) speakAIResponse(data.reply);
           }).catch(error => {
             console.error("Error:", error);
             document.getElementById(typingIndicatorId)?.remove();
@@ -600,6 +662,48 @@
 
         loadChat('today');
       };
+
+      // --- MOBILE SIDEBAR TOGGLE ---
+      function toggleSidebar() {
+        document.querySelector('.sidebar').classList.toggle('open');
+        document.getElementById('sidebar-overlay').classList.toggle('active');
+      }
+
+      // Auto-close sidebar on mobile when clicking any chat link
+      document.querySelectorAll('.sidebar-link').forEach(link => {
+        link.addEventListener('click', () => {
+          if (window.innerWidth <= 768 && document.querySelector('.sidebar').classList.contains('open')) {
+            toggleSidebar();
+          }
+        });
+      });
+      
+      // --- AUTH MODAL LOGIC ---
+      async function handleModalAuth(event) {
+        event.preventDefault();
+        const user = document.getElementById('modal-user').value;
+        const pass = document.getElementById('modal-pass').value;
+        const err = document.getElementById('modal-error');
+        
+        try {
+          const res = await fetch('/login', { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ username: user, password: pass }) 
+          });
+          const data = await res.json();
+          if (data.success) {
+             document.getElementById('auth-modal').classList.remove('active');
+             window.location.reload(); // Refresh to start fresh as authenticated
+          } else {
+             err.innerText = data.error; 
+             err.style.display = 'block';
+          }
+        } catch(e) { 
+          err.innerText = "Connection error"; 
+          err.style.display = 'block'; 
+        }
+      }
     </script>
   </body>
 </html>
