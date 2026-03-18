@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LegalMitra - Chat Assistant</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
+    
+    <style>
+      :root {
+        --primary-bg: #f3f4f6;
+        --theme-color: #7c3aed;
+        --theme-dark: #5b21b6;
+        --theme-accent: #06b6d4;
+        --bot-msg-bg: #ffffff;
+        --chat-font-size: 0.95rem;
+      }
+
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: linear-gradient(-45deg, #4f46e5, #7c3aed, #06b6d4, #3b82f6);
+        background-size: 400% 400%;
+        animation: gradientBG 15s ease infinite;
+        margin: 0;
+        overflow: hidden; 
+      }
+
+      @keyframes gradientBG {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+
+      /* HIDE GOOGLE TRANSLATE UI */
+      .goog-te-banner-frame.skiptranslate, .goog-te-gadget { display: none !important; }
+      body { top: 0px !important; }
+      #goog-gt-tt, .goog-tooltip, #google_translate_element { display: none !important; }
+      .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
+
+      /* APP LAYOUT */
+      #app-wrapper { display: flex; height: 100vh; width: 100vw; padding: 1rem; gap: 1rem; }
+
+      /* SIDEBAR */
+      .sidebar {
+        width: 280px;
+        background: rgba(17, 24, 39, 0.4); 
+        backdrop-filter: blur(20px); 
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        display: flex; flex-direction: column; padding: 24px; color: white;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+      }
+
+      .sidebar-link {
+        color: rgba(255, 255, 255, 0.7) !important;
+        padding: 12px 16px; border-radius: 12px; transition: all 0.2s ease;
+        display: flex; align-items: center; text-decoration: none; margin-bottom: 6px; cursor: pointer;
+        font-weight: 500; font-size: 0.9rem;
+      }
+
+      .sidebar-link:hover { background: rgba(255, 255, 255, 0.1); color: white !important; transform: translateX(4px); }
+      .sidebar-link.active { background: rgba(255, 255, 255, 0.2); color: white !important; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+      .history-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.5); margin-bottom: 12px; margin-top: 24px; font-weight: 700; }
+
+      /* MAIN CHAT AREA */
+      .main-chat-area { flex-grow: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+
+      #chat-container {
+        width: 100%; max-width: 800px; height: 100%; max-height: 900px; border: none;
+        border-radius: 24px; display: flex; flex-direction: column; 
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3); 
+        background: #f9fafb; 
+        overflow: hidden;
+      }
+
+      /* HEADER */
+      .card-header { 
+        background: white !important; 
+        border-bottom: 1px solid rgba(0,0,0,0.05) !important; 
+        padding: 1.5rem !important;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        z-index: 10; box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+      }
+      .bot-logo { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--theme-color); padding: 2px; }
+      .header-title { font-weight: 700; color: #111827; margin: 0; font-size: 1.2rem; }
+      .header-subtitle { color: #6b7280; font-size: 0.8rem; font-weight: 500; }
+
+      /* CHATBOX */
+      #chatbox { background-color: transparent; flex-grow: 1; padding: 2rem; position: relative; overflow-y: auto; }
+
+      .message-wrapper { display: flex; margin-bottom: 1.5rem; width: 100%; }
+      .user-wrapper { justify-content: flex-end; }
+      .bot-wrapper { justify-content: flex-start; }
+      .message-container { display: flex; flex-direction: column; max-width: 75%; }
+      .user-wrapper .message-container { align-items: flex-end; }
+      .bot-wrapper .message-container { align-items: flex-start; }
+
+      .message { 
+        padding: 14px 20px; 
+        font-size: var(--chat-font-size) !important; 
+        line-height: 1.6; 
+        word-wrap: break-word; 
+        transition: font-size 0.3s ease; 
+      }
+      
+      .message * { font-size: inherit !important; }
+
+      .user-message { 
+        background: linear-gradient(135deg, var(--theme-color), var(--theme-accent)); 
+        color: white; 
+        border-radius: 20px 20px 4px 20px; 
+        box-shadow: 0 4px 15px rgba(124, 58, 237, 0.2);
+      }
+      .bot-message { 
+        background-color: var(--bot-msg-bg); 
+        color: #1f2937; 
+        border-radius: 20px 20px 20px 4px; 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        border: 1px solid rgba(0,0,0,0.02);
+      }
+      .timestamp { font-size: 0.7rem; color: #9ca3af; margin-top: 6px; font-weight: 500; padding: 0 4px; }
+
+      .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+
+      /* FOOTER & INPUT */
+      .card-footer { 
+        background: transparent !important; border: none !important; 
+        padding: 0 2rem 2rem 2rem; display: flex; flex-direction: column; 
+      }
+      
+      .quick-chips { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 16px; scrollbar-width: none; }
+      .quick-chips::-webkit-scrollbar { display: none; }
+      .chip { 
+        white-space: nowrap; font-size: 0.8rem; padding: 8px 16px; 
+        border: 1px solid #e5e7eb; color: #4b5563; 
+        border-radius: 50px; cursor: pointer; transition: all 0.2s; background: white; font-weight: 500;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+      }
+      .chip:hover { border-color: var(--theme-color); color: var(--theme-color); transform: translateY(-2px); }
+
+      .input-wrapper {
+        background: white; border-radius: 50px; padding: 8px 12px; display: flex; align-items: center;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      }
+      .input-wrapper:focus-within { box-shadow: 0 10px 30px rgba(124, 58, 237, 0.1); border-color: #d8b4fe; }
+      .form-control { border: none !important; box-shadow: none !important; background: transparent !important; padding: 10px 15px; font-size: 0.95rem; }
+      
+      .btn-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; background: transparent; color: #6b7280; transition: all 0.2s ease; cursor: pointer; }
+      .btn-icon:hover { background: #f3f4f6; color: var(--theme-dark); }
+      .btn-mic.recording { background-color: #ef4444; color: white; animation: pulse 1.5s infinite; }
+      @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+
+      .btn-clip.attached { background-color: #e0e7ff; color: var(--theme-color); }
+      
+      .btn-send { background: linear-gradient(135deg, var(--theme-color), var(--theme-dark)); color: white; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; transition: transform 0.2s, box-shadow 0.2s; }
+      .btn-send:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(124, 58, 237, 0.3); }
+
+      .slide-up-animation { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      @keyframes slideUp { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
+      .animate-pop { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+      @keyframes popIn { 0% { opacity: 0; transform: scale(0.95) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+
+      .action-btns a, .action-btns button { font-size: 0.7rem; padding: 6px 12px; margin-right: 8px; border-radius: 50px; font-weight: 500; cursor: pointer; transition: 0.2s; border: 1px solid #e5e7eb; background: white; color: #4b5563; text-decoration: none;}
+      .action-btns a:hover, .action-btns button:hover { background: #f9fafb; color: var(--theme-dark); border-color: #d1d5db; }
+
+      .typing-container { display: flex; align-items: center; gap: 6px; padding: 16px 20px; background-color: var(--bot-msg-bg); border-radius: 20px 20px 20px 4px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
+      .typing-dot { width: 6px; height: 6px; background-color: #9ca3af; border-radius: 50%; animation: typingBounce 1.4s infinite ease-in-out both; }
+      .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+      .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+      @keyframes typingBounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+
+      @media print { body * { visibility: hidden; } #chatbox, #chatbox * { visibility: visible; } #chatbox { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; background: white; } #did-you-know-banner, .action-btns { display: none !important; } }
+    </style>
+  </head>
+
+  <body>
+    <div id="google_translate_element"></div>
+
+    <div id="app-wrapper">
+      
+      <div class="sidebar notranslate slide-up-animation">
+        <div class="d-flex align-items-center mb-4 pb-2 border-bottom border-secondary border-opacity-25">
+          <i class="bi bi-robot fs-3 me-3 text-white"></i>
+          <h4 class="mb-0 fw-bold text-white tracking-wide">LegalMitra</h4>
+        </div>
+
+        <div class="d-flex justify-content-between bg-dark bg-opacity-25 rounded-pill p-2 mb-4 align-items-center">
+          <small class="text-white-50 ms-2 fw-semibold">Text Size</small>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-sm btn-link text-white border-0 text-decoration-none" onclick="changeFontSize(-0.1)">A-</button>
+            <button type="button" class="btn btn-sm btn-link text-white border-0 text-decoration-none" onclick="resetFontSize()">A</button>
+            <button type="button" class="btn btn-sm btn-link text-white border-0 text-decoration-none" onclick="changeFontSize(0.1)">A+</button>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <select id="language-selector" class="form-select form-select-sm rounded-pill bg-dark bg-opacity-25 text-white border-secondary" style="backdrop-filter: blur(10px);" onchange="changeLanguage()">
+            <option value="en" class="text-dark">English</option>
+            <option value="hi" class="text-dark">हिन्दी (Hindi)</option>
+            <option value="gu" class="text-dark">ગુજરાતી (Gujarati)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-light rounded-pill fw-bold mb-3 shadow-sm py-2" onclick="startNewChat()">
+          <i class="bi bi-plus-lg me-2"></i> <span id="ui-new-chat">New Chat</span>
+        </button>
+
+        <div class="flex-grow-1 overflow-auto custom-scrollbar pe-2 mt-2">
+          <div class="history-title" id="ui-recent">Recent</div>
+          <a class="sidebar-link active" id="link-today" onclick="loadChat('today')">
+            <i class="bi bi-chat-text me-3 fs-5"></i> <span id="ui-today-chat">Today's Chat</span>
+          </a>
+          <a class="sidebar-link" id="link-yesterday" onclick="loadChat('yesterday')">
+            <i class="bi bi-clock-history me-3 fs-5"></i> <span id="ui-yesterday">Yesterday</span>
+          </a>
+          
+          <div class="history-title mt-4" id="ui-past-days">Past 7 Days</div>
+          <a class="sidebar-link" id="link-past1" onclick="loadChat('past1')">
+            <i class="bi bi-chat-left-text me-3 fs-5"></i> <span id="label-past1">Loading...</span>
+          </a>
+          <a class="sidebar-link" id="link-past2" onclick="loadChat('past2')">
+            <i class="bi bi-chat-left-text me-3 fs-5"></i> <span id="label-past2">Loading...</span>
+          </a>
+
+          <div class="history-title mt-4" id="ui-portals">Govt Portals</div>
+          <a href="https://rtionline.gov.in/" target="_blank" class="sidebar-link">
+            <i class="bi bi-globe me-3 fs-5"></i> <span id="ui-rti-link">RTI Online</span>
+          </a>
+          <a href="https://consumerhelpline.gov.in/" target="_blank" class="sidebar-link">
+            <i class="bi bi-shield-check me-3 fs-5"></i> <span id="ui-consumer-link">Consumer Forum</span>
+          </a>
+        </div>
+
+        <div class="pt-3 border-top border-secondary border-opacity-25 mt-3">
+          <button class="btn btn-outline-light rounded-pill w-100 mb-3 py-2 fw-semibold" onclick="stopAudio()">
+            <i class="bi bi-volume-mute me-2"></i> <span id="ui-stop-audio">Stop Audio</span>
+          </button>
+          
+          <a href="#" onclick="logoutUser()" class="sidebar-link text-danger fw-bold justify-content-center bg-danger bg-opacity-10 py-2">
+            <i class="bi bi-box-arrow-right me-2"></i> <span id="ui-logout">Logout</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="main-chat-area">
+        <div id="chat-container" class="slide-up-animation" style="animation-delay: 0.1s;">
+          
+          <div class="card-header notranslate">
+            <img src="https://static.vecteezy.com/system/resources/previews/026/309/252/non_2x/robot-chat-or-chat-bot-logo-modern-conversation-automatic-technology-logo-design-template-vector.jpg" alt="LegalMitra Logo" class="bot-logo mb-2" />
+            <h5 class="header-title">LegalMitra</h5>
+            <span class="header-subtitle" id="ui-subtitle">Your AI Legal Assistant</span>
+          </div>
+
+          <div id="chatbox" class="custom-scrollbar">
+            
+            <div id="did-you-know-banner" class="alert alert-dismissible fade show mb-4 notranslate shadow-sm border-0 d-flex align-items-center" style="background-color: white; color: #374151; border-radius: 16px;" role="alert">
+              <div class="bg-warning bg-opacity-10 p-2 rounded-circle me-3">
+                <i class="bi bi-lightbulb-fill text-warning fs-5"></i>
+              </div>
+              <div>
+                <strong style="font-size: 0.8rem; text-transform: uppercase; color: #6b7280;">Did you know?</strong><br>
+                <span id="dyk-text" style="font-size: 0.9rem; font-weight: 500;">Under Article 21, you have the right to free legal aid.</span>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div id="chat-date-label" class="text-center small mt-1 mb-4 notranslate fw-bold" style="color: #9ca3af; text-transform: uppercase; letter-spacing: 1px;">Today</div>
+            <div id="messages-container"></div>
+          </div>
+
+          <div class="card-footer">
+            
+            <div class="quick-chips">
+              <button class="chip" onclick="chipClicked(this)">What are my Fundamental Rights?</button>
+              <button class="chip" onclick="chipClicked(this)">Step-by-step RTI filing</button>
+              <button class="chip" onclick="chipClicked(this)">Draft an RTI template for road repair</button>
+              <button class="chip" onclick="chipClicked(this)">How to file an FIR?</button>
+            </div>
+
+            <div class="input-wrapper notranslate">
+              <input type="file" id="file-upload" accept="image/*" style="display: none;" onchange="handleFileUpload()">
+              
+              <button id="upload-btn" class="btn-icon btn-clip" onclick="document.getElementById('file-upload').click()" title="Upload Document">
+                <i class="bi bi-paperclip fs-5"></i>
+              </button>
+
+              <button id="mic-btn" class="btn-icon btn-mic" onclick="startDictation()" title="Speak your question">
+                <i id="mic-icon" class="bi bi-mic-fill fs-5"></i>
+              </button>
+              
+              <input type="text" id="message" class="form-control" placeholder="Ask LegalMitra anything..." onkeypress="handleKeyPress(event)" autocomplete="off" />
+              
+              <button class="btn-send shadow-sm" onclick="sendMessage()" title="Send Message">
+                <i class="bi bi-send-fill"></i>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="text/javascript">
+      function googleTranslateElementInit() {
+        new google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'en,hi,gu', autoDisplay: false }, 'google_translate_element');
+      }
+    </script>
+    <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+    <script>
+      let currentSession = 'today';
+      let currentLang = 'en'; 
+      let baseFontSize = 0.95;
+      let currentAttachedImage = null; 
+      
+      const facts = [
+        "Under Article 21, you have the right to free legal aid.",
+        "An RTI response must be provided within 30 days.",
+        "Police cannot refuse to register an FIR for a cognizable offence.",
+        "You can file a consumer complaint online from your phone."
+      ];
+
+      const translations = {
+        'en': { newChat: "New Chat", recent: "Recent", todayChat: "Today's Chat", yesterday: "Yesterday", portals: "Govt Portals", rtiLink: "RTI Online", consumerLink: "Consumer Forum", stopAudio: "Stop Audio", logout: "Logout", subtitle: "Your AI Legal Assistant", placeholder: "Ask LegalMitra anything..." },
+        'hi': { newChat: "नई चैट", recent: "हाल का", todayChat: "आज की चैट", yesterday: "कल", portals: "सरकारी पोर्टल", rtiLink: "आरटीआई ऑनलाइन", consumerLink: "उपभोक्ता फोरम", stopAudio: "आवाज़ बंद करें", logout: "लॉग आउट", subtitle: "आपका AI कानूनी सहायक", placeholder: "लीगल मित्रा से कुछ भी पूछें..." },
+        'gu': { newChat: "નવી ચેટ", recent: "તાજેતરનું", todayChat: "આજની ચેટ", yesterday: "ગઈકાલ", portals: "સરકારી પોર્ટલ", rtiLink: "RTI ઓનલાઇન", consumerLink: "ગ્રાહક ફોરમ", stopAudio: "અવાજ બંધ કરો", logout: "લૉગ આઉટ", subtitle: "તમારો AI કાનૂની સહાયક", placeholder: "લીગલ મિત્રાને કંઈપણ પૂછો..." }
+      };
+
+      function getFormattedPastDate(daysAgo) {
+        let date = new Date();
+        date.setDate(date.getDate() - daysAgo); 
+        let d = date.getDate().toString().padStart(2, '0');
+        let m = (date.getMonth() + 1).toString().padStart(2, '0');
+        let y = date.getFullYear();
+        return `${d}-${m}-${y}`;
+      }
+
+      function changeFontSize(step) {
+        baseFontSize += step;
+        if (baseFontSize < 0.7) baseFontSize = 0.7;
+        if (baseFontSize > 1.6) baseFontSize = 1.6;
+        document.documentElement.style.setProperty('--chat-font-size', baseFontSize.toFixed(2) + 'rem');
+      }
+      
+      function resetFontSize() {
+        baseFontSize = 0.95;
+        document.documentElement.style.setProperty('--chat-font-size', '0.95rem');
+      }
+
+      function changeLanguage() {
+        currentLang = document.getElementById("language-selector").value;
+        const t = translations[currentLang];
+
+        document.getElementById("ui-new-chat").innerText = t.newChat;
+        document.getElementById("ui-recent").innerText = t.recent;
+        document.getElementById("ui-today-chat").innerText = t.todayChat;
+        document.getElementById("ui-yesterday").innerText = t.yesterday;
+        document.getElementById("ui-portals").innerText = t.portals;
+        document.getElementById("ui-rti-link").innerText = t.rtiLink;
+        document.getElementById("ui-consumer-link").innerText = t.consumerLink;
+        document.getElementById("ui-stop-audio").innerText = t.stopAudio;
+        document.getElementById("ui-logout").innerText = t.logout;
+        document.getElementById("ui-subtitle").innerText = t.subtitle;
+        document.getElementById("message").placeholder = t.placeholder;
+
+        if(currentSession === 'today') document.getElementById('chat-date-label').innerText = t.todayChat;
+        else if(currentSession === 'yesterday') document.getElementById('chat-date-label').innerText = t.yesterday;
+        else document.getElementById('chat-date-label').innerText = dateLabels[currentSession];
+
+        localStorage.setItem('nyayaBotLang', currentLang);
+        stopAudio(); 
+
+        setTimeout(() => {
+          let gtCombo = document.querySelector('.goog-te-combo');
+          if (gtCombo) { gtCombo.value = currentLang; gtCombo.dispatchEvent(new Event('change')); }
+        }, 300); 
+      }
+
+      function chipClicked(btn) { document.getElementById("message").value = btn.innerText; sendMessage(); }
+      
+      // --- LOGOUT SECURELY (Wipes Backend Session) ---
+      async function logoutUser() {
+        if (confirm("Are you sure you want to log out?")) {
+          // Keep language pref, but wipe session
+          await fetch('/logout', { method: 'POST' });
+          window.location.href = "/"; 
+        }
+      }
+
+      function handleFileUpload() {
+        let file = document.getElementById('file-upload').files[0];
+        if (file) {
+          let reader = new FileReader();
+          reader.onload = function(e) {
+            currentAttachedImage = e.target.result;
+            let uploadBtn = document.getElementById('upload-btn');
+            uploadBtn.classList.add('attached');
+            uploadBtn.title = "Image Attached! Ask me to read it.";
+            document.getElementById('message').value = "Please explain this document to me.";
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+
+      // --- SPEECH FUNCTIONALITY ---
+      let recognition;
+      if ('webkitSpeechRecognition' in window) {
+        recognition = new webkitSpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.onstart = function() { document.getElementById("mic-btn").classList.add("recording"); document.getElementById("message").placeholder = "Listening..."; };
+        recognition.onresult = function(event) { document.getElementById("message").value = event.results[0][0].transcript; };
+        recognition.onend = function() { document.getElementById("mic-btn").classList.remove("recording"); document.getElementById("message").placeholder = translations[currentLang].placeholder; };
+      }
+
+      function startDictation() {
+        if (recognition) {
+          recognition.lang = { 'en': 'en-IN', 'hi': 'hi-IN', 'gu': 'gu-IN' }[currentLang] || 'en-IN';
+          recognition.start();
+        } else { alert("Microphone is not supported in this browser."); }
+      }
+
+      function speakAIResponse(htmlText) {
+        window.speechSynthesis.cancel(); 
+        let cleanText = htmlText.replace(/<[^>]*>?/gm, '');
+        let utterance = new SpeechSynthesisUtterance(cleanText);
+        let voices = window.speechSynthesis.getVoices();
+        
+        if (currentLang === 'hi') {
+          utterance.lang = 'hi-IN';
+          let hiVoice = voices.find(v => v.lang === 'hi-IN' || v.name.includes('Hindi'));
+          if (hiVoice) utterance.voice = hiVoice;
+        } else if (currentLang === 'gu') {
+          utterance.lang = 'gu-IN';
+          let guVoice = voices.find(v => v.lang === 'gu-IN' || v.name.includes('Gujarati'));
+          utterance.voice = guVoice ? guVoice : voices.find(v => v.name.includes('Hindi'));
+        } else {
+          utterance.lang = 'en-IN';
+          let enVoice = voices.find(v => v.lang === 'en-IN' || v.name.includes('India'));
+          if (enVoice) utterance.voice = enVoice;
+        }
+        utterance.rate = 1.0; utterance.pitch = 1.1; window.speechSynthesis.speak(utterance);
+      }
+      function stopAudio() { window.speechSynthesis.cancel(); }
+
+      // --- DATABASE INTEGRATION (Goodbye LocalStorage!) ---
+      let chatHistory = { 'today': [], 'yesterday': [], 'past1': [], 'past2': [] };
+
+      function startNewChat() { 
+        stopAudio(); 
+        chatHistory['today'] = []; // Clears the UI for 'today', but DB stays safe!
+        loadChat('today'); 
+      }
+
+      function getCurrentTime() {
+        const now = new Date(); let hours = now.getHours(); let minutes = now.getMinutes();
+        const ampm = hours >= 12 ? "PM" : "AM"; hours = hours % 12; hours = hours ? hours : 12;
+        minutes = minutes < 10 ? "0" + minutes : minutes; return hours + ":" + minutes + " " + ampm;
+      }
+
+      function appendMessageToUI(sender, text, time) {
+        let wrapperClass = sender === 'user' ? 'user-wrapper' : 'bot-wrapper';
+        let msgClass = sender === 'user' ? 'user-message' : 'bot-message';
+        
+        let actionButtons = "";
+        if (sender === 'bot') {
+            let encodedText = encodeURIComponent(text.replace(/<[^>]*>?/gm, ''));
+            actionButtons = `
+            <div class="action-btns mt-2 d-flex notranslate">
+              <a href="https://wa.me/?text=${encodedText}" target="_blank" title="Share via WhatsApp"><i class="bi bi-whatsapp text-success"></i> Share</a>
+              <button onclick="window.print()" title="Save as PDF"><i class="bi bi-printer text-secondary"></i> PDF</button>
+            </div>`;
+        }
+
+        document.getElementById("messages-container").innerHTML += `
+          <div class="message-wrapper ${wrapperClass} animate-pop">
+            <div class="message-container">
+              <div class="message ${msgClass}">${text}</div>
+              ${actionButtons}
+              <div class="timestamp">${time}</div>
+            </div>
+          </div>`;
+        document.getElementById("chatbox").scrollTop = document.getElementById("chatbox").scrollHeight;
+      }
+
+      function loadChat(sessionName) {
+        stopAudio(); currentSession = sessionName;
+        document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+        document.getElementById('link-' + sessionName).classList.add('active');
+        
+        const t = translations[currentLang];
+        if (sessionName === 'today') document.getElementById('chat-date-label').innerText = t.todayChat;
+        else if (sessionName === 'yesterday') document.getElementById('chat-date-label').innerText = t.yesterday;
+        else document.getElementById('chat-date-label').innerText = dateLabels[sessionName];
+
+        document.getElementById("messages-container").innerHTML = "";
+
+        let messages = chatHistory[sessionName] || [];
+        for (let i = 0; i < messages.length; i++) { appendMessageToUI(messages[i].sender, messages[i].text, messages[i].time); }
+      }
+
+      function sendMessage() {
+        let messageInput = document.getElementById("message");
+        let message = messageInput.value.trim();
+        if (!message && !currentAttachedImage) return; 
+
+        let currentTime = getCurrentTime(); 
+        
+        let displayMessage = message;
+        if (currentAttachedImage) {
+            displayMessage = `<div class="d-flex align-items-center mb-2 bg-white bg-opacity-25 p-2 rounded"><i class="bi bi-image me-2"></i> <b>Image Attached</b></div>` + message;
+        }
+
+        chatHistory[currentSession].push({ sender: 'user', text: displayMessage, time: currentTime });
+        appendMessageToUI('user', displayMessage, currentTime);
+        messageInput.value = ""; stopAudio(); 
+
+        let chatbox = document.getElementById("chatbox");
+        let typingIndicatorId = "typing-" + Date.now();
+        document.getElementById("messages-container").innerHTML += `<div id="${typingIndicatorId}" class="message-wrapper bot-wrapper animate-pop notranslate"><div class="message-container"><div class="typing-container shadow-sm"><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>`;
+        chatbox.scrollTop = chatbox.scrollHeight; 
+
+        // SENDING TO THE NEW DATABASE
+        let payload = { 
+          message: displayMessage, 
+          language: currentLang,
+          session_name: currentSession,
+          time: currentTime
+        };
+        
+        if (currentAttachedImage) { payload.image = currentAttachedImage; }
+
+        currentAttachedImage = null;
+        document.getElementById('upload-btn').classList.remove('attached');
+        document.getElementById('upload-btn').title = "Upload Document";
+        document.getElementById('file-upload').value = ""; 
+
+        fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }).then(response => response.json()).then(data => {
+            document.getElementById(typingIndicatorId)?.remove();
+            let replyTime = getCurrentTime();
+            
+            chatHistory[currentSession].push({ sender: 'bot', text: data.reply, time: replyTime });
+            appendMessageToUI('bot', data.reply, replyTime);
+            
+            if (currentSession === 'today') speakAIResponse(data.reply);
+          }).catch(error => {
+            console.error("Error:", error);
+            document.getElementById(typingIndicatorId)?.remove();
+            appendMessageToUI('bot', '<span class="text-danger">Connection Error.</span>', getCurrentTime());
+          });
+      }
+
+      function handleKeyPress(event) { if (event.key === "Enter") sendMessage(); }
+
+      // --- APP INITIALIZATION ---
+      window.onload = async function() {
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        
+        let savedLang = localStorage.getItem('nyayaBotLang');
+        if (savedLang) { document.getElementById("language-selector").value = savedLang; currentLang = savedLang; }
+        
+        document.getElementById("dyk-text").innerText = facts[Math.floor(Math.random() * facts.length)];
+        
+        let dateMinus2 = getFormattedPastDate(2);
+        let dateMinus3 = getFormattedPastDate(3);
+        document.getElementById('label-past1').innerText = dateMinus2;
+        document.getElementById('label-past2').innerText = dateMinus3;
+
+        dateLabels = {
+          'today': "Today's Chat",
+          'yesterday': 'Yesterday',
+          'past1': dateMinus2,
+          'past2': dateMinus3
+        };
+
+        changeLanguage(); 
+
+        // FETCH CHAT HISTORY FROM THE SQLITE DATABASE
+        try {
+          const response = await fetch('/get_history');
+          const dbHistory = await response.json();
+          // Merge database history into the UI
+          chatHistory = { 'today': [], 'yesterday': [], 'past1': [], 'past2': [], ...dbHistory };
+        } catch (err) {
+          console.error("Failed to load history from database.", err);
+        }
+
+        loadChat('today');
+      };
+    </script>
+  </body>
+</html>
